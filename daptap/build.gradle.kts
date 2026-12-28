@@ -12,7 +12,7 @@ android {
     compileSdk = libs.versions.compileSdk.get().toInt()
     defaultConfig {
         minSdk = 26
-        buildConfigField("String", "WEB_BASE", "\"https://codinggenius0001.github.io/namedrop-android/\"")
+        buildConfigField("String", "WEB_BASE", "\"https://ivanchanping.github.io/namedrop-android/\"")
         buildConfigField("String", "RELAY_BASE", "\"https://ntfy.sh/\"")
         buildConfigField("String", "VERSION_NAME", "\"1.0.47-bada\"")
         // Higher than any DapTap release, so its updater never offers to install the separate app.

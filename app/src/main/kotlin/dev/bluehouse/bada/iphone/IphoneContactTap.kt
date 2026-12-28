@@ -26,6 +26,7 @@ import com.keshav.daptap.nfc.NameDropBeacon
 import com.keshav.daptap.nfc.TapService
 import dev.bluehouse.bada.R
 import dev.bluehouse.bada.namecard.NameCardSaver
+import dev.bluehouse.bada.namecard.WebCard
 import dev.bluehouse.bada.protocol.namecard.NameCard
 import dev.bluehouse.bada.protocol.namecard.NameCardEntry
 import dev.bluehouse.bada.protocol.namecard.NameCardEntryKind
@@ -76,6 +77,8 @@ internal class IphoneContactTap(
     }
 
     override fun onResume(owner: LifecycleOwner) {
+        IphoneSwapFeedback.startFrom(activity)
+        WebCard.checkReplies(app)
         // Back from a swap: the cover over Quick Share goes once this screen has drawn a frame. A frame callback runs
         // before that frame is drawn, so wait for the next one.
         activity.window.decorView.post {
@@ -85,7 +88,6 @@ internal class IphoneContactTap(
         val card = ourCard()
         if (card == null || !IphoneSupport.isReady(app)) return
         app.prefs.saveCard(card.forIphone())
-        IphoneSwapFeedback.startFrom(activity)
         preferTapService(true)
         val search =
             beacon ?: NameDropBeacon(activity, app.engine, activity.lifecycleScope, otherTag = otherTag).also { beacon = it }
@@ -114,6 +116,7 @@ internal class IphoneContactTap(
     private suspend fun present(received: ContactCard) {
         val save = IphoneSwapFeedback.posterChoice()
         app.engine.dismissIncoming()
+        WebCard.shown(app)
         when (save) {
             null -> offer(received)
             true -> requestSave(received.toNameCard())
@@ -154,7 +157,7 @@ internal class IphoneContactTap(
     }
 }
 
-private fun NameCard.forIphone(): ContactCard {
+internal fun NameCard.forIphone(): ContactCard {
     fun entry(kind: NameCardEntryKind) = entries.firstOrNull { it.kind == kind }?.value.orEmpty()
     return ContactCard(
         name = displayName.orEmpty(),

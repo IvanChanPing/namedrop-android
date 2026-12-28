@@ -12,6 +12,7 @@ import android.util.Log
 import dev.bluehouse.bada.iphone.IphoneTagGate
 import dev.bluehouse.bada.namecard.NameCardExchangeService
 import dev.bluehouse.bada.namecard.NameCardPreferences
+import dev.bluehouse.bada.namecard.WebCard
 
 /**
  * Host Card Emulation service that exposes the current Bada pairing link
@@ -75,6 +76,9 @@ public class BadaNdefApduService : HostApduService() {
     /** Name Card v2: guards the one-shot BLE-server start so it fires on the first NDEF read only. */
     private var nameCardServerStarted = false
 
+    /** The web card in the tag of this read session, until it has been read. */
+    private var webCard: WebCard.Offer? = null
+
     override fun processCommandApdu(
         apdu: ByteArray?,
         extras: Bundle?,
@@ -131,6 +135,8 @@ public class BadaNdefApduService : HostApduService() {
             // Name Card token (pendingNameCardToken).
             if (selected == Selected.NDEF) {
                 maybeStartNameCardServer()
+                webCard?.let { WebCard.wasRead(this, it) }
+                webCard = null
             }
 
             if (offset > file.size) {
@@ -153,6 +159,7 @@ public class BadaNdefApduService : HostApduService() {
         // Name Card v2: end the read session so the next tap mints a fresh token + can restart the server.
         pendingNameCardToken = null
         nameCardServerStarted = false
+        webCard = null
     }
 
     /**
@@ -191,6 +198,7 @@ public class BadaNdefApduService : HostApduService() {
         // Reset the per-session Name Card state; only the Name Card branch below re-arms it.
         pendingNameCardToken = null
         nameCardServerStarted = false
+        webCard = null
 
         val url = NfcLinkHolder.currentUrl
         val message =
@@ -208,7 +216,8 @@ public class BadaNdefApduService : HostApduService() {
                     val bootstrap = NameCardBootstrapHolder.newSession()
                     pendingNameCardToken = bootstrap.token
                     Log.d(TAG, "SELECT NDEF app AID -> OK; serving Name Card NDEF (v2 tap)")
-                    NameCardNdef.build(bootstrap.token, packageName).toByteArray()
+                    webCard = WebCard.offer(this)
+                    NameCardNdef.build(bootstrap.token, packageName, webCard?.link).toByteArray()
                 }
                 // Otherwise (feature off / locked / no link): empty NDEF = a deliberate dead tap.
                 else -> {

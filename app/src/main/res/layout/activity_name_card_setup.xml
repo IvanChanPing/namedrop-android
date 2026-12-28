@@ -81,6 +81,23 @@
 
             </LinearLayout>
 
+            <!-- nameCardWebSwitch — "Web card" on/off switch with a small explanation below it -->
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/nameCardWebSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="48dp"
+                android:text="@string/name_card_web_title"
+                android:textColor="?android:attr/textColorPrimary" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/name_card_web_subtitle"
+                android:textAppearance="?attr/badaTextSmall"
+                android:textColor="?android:attr/textColorSecondary" />
+
             <!-- nameCardNameInput — "Name" text field -->
             <EditText
                 android:id="@+id/nameCardNameInput"

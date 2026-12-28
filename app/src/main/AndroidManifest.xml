@@ -553,6 +553,15 @@
                     android:host="ext"
                     android:pathPrefix="/bada.dev:namecard" />
             </intent-filter>
+            <!-- The same tap with the web card link in front (WebCard). Browsers open that link themselves. -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:scheme="https"
+                    android:host="ivanchanping.github.io"
+                    android:pathPrefix="/namedrop-android/c" />
+            </intent-filter>
         </activity>
 
         <!--
