@@ -82,7 +82,7 @@ public class SuperDropTapReader(
                 NfcAdapter.FLAG_READER_NFC_B or
                 NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK
         runCatching {
-            adapter.enableReaderMode(activity, ::onTag, flags, null)
+            adapter.enableReaderMode(activity, ::read, flags, null)
         }.onFailure { DiagnosticLog.w(TAG, "enableReaderMode failed: ${it.message}") }
     }
 
@@ -98,7 +98,7 @@ public class SuperDropTapReader(
      * via [onPeerTapped]. The activity is responsible for marshalling onto
      * the UI thread.
      */
-    private fun onTag(tag: Tag) {
+    public fun read(tag: Tag) {
         val isoDep = IsoDep.get(tag) ?: return
         lastExchangeSummary = "no IsoDep exchange"
         val result =

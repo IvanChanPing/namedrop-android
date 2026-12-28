@@ -50,6 +50,9 @@ import dev.superdrop.discovery.bootstrap.BleL2capInitialControlClient
 import dev.superdrop.discovery.bootstrap.BluetoothClassicBootstrapClient
 import dev.superdrop.diag.DiagnosticUploader
 import dev.superdrop.discovery.diagnostics.DiagnosticLog
+import dev.superdrop.iphone.IphoneSendState
+import dev.superdrop.iphone.IphoneShare
+import dev.superdrop.iphone.message
 import dev.superdrop.discovery.medium.MediumRegistries
 import dev.superdrop.nfc.NfcLinkHolder
 import dev.superdrop.nfc.NfcTapDiagnosticsPreferences
@@ -395,6 +398,7 @@ public class SendActivity : AppCompatActivity() {
         senderGattServer?.stop()
         senderGattServer = null
         connectionJob?.cancel()
+        iphoneShare.onDestroy()
         // Release NFC reader-mode when the Send screen is gone.
         tapReader?.disable()
         tapReader = null
@@ -441,20 +445,86 @@ public class SendActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        iphoneShare.onResume()
         // Enable NFC reader-mode unless the QR panel (which hands NFC to
         // the iPhone-link NDEF HCE) is currently showing.
         if (!binding.sendQrScroll.isVisible) {
-            tapReader?.enable()
+            startTapReading()
         }
         // Re-evaluate the contextual empty-state hint when the user returns
         // from system settings after toggling Bluetooth or Wi-Fi (#209).
         peerPickerController.onRadioStateChanged()
     }
 
+    /** NFC looks for Android phones, and for iPhones too when this phone is set up for them. */
+    private fun startTapReading() {
+        if (!iphoneShare.listen()) tapReader?.enable()
+    }
+
+    private fun stopTapReading() {
+        iphoneShare.stopListening()
+        tapReader?.disable()
+    }
+
+    /** Sends to an iPhone that touches this phone while the sheet is open. */
+    private val iphoneShare by lazy {
+        IphoneShare(
+            activity = this,
+            files = { files },
+            otherTag = { tag -> tapReader?.read(tag) },
+            onState = ::renderIphoneState,
+        )
+    }
+
+    private fun renderIphoneState(state: IphoneSendState) {
+        if (isFinishing || isDestroyed) return
+        when (state) {
+            IphoneSendState.Connecting -> showIphoneStatusPanel()
+            IphoneSendState.WaitingForAccept -> {
+                binding.sendStatusPhase.setText(R.string.send_phase_awaiting_acceptance)
+                binding.sendStatusMessage.setText(R.string.iphone_send_waiting_body)
+            }
+            is IphoneSendState.Sending -> {
+                binding.sendStatusPhase.setText(R.string.send_phase_sending)
+                binding.sendStatusMessage.visibility = View.GONE
+                renderCircularProgress(TransferProgress(state.percent.toLong(), PERCENT_SCALE.toLong(), 0L, null))
+            }
+            IphoneSendState.Sent ->
+                renderTerminal(getString(R.string.send_phase_completed), iphoneTarget(), isSuccess = true)
+            IphoneSendState.Cancelled ->
+                renderTerminal(
+                    getString(R.string.send_phase_cancelled),
+                    getString(R.string.iphone_send_failed_interrupted),
+                )
+            is IphoneSendState.Failed ->
+                renderTerminal(getString(R.string.send_phase_failed), getString(state.reason.message()))
+            IphoneSendState.Swapping, IphoneSendState.CardReceived -> Unit // contact swaps only
+        }
+    }
+
+    private fun iphoneTarget(): String = getString(R.string.send_status_target, getString(R.string.iphone_peer_name))
+
+    /** The picker gives way to the status panel, as in [proceedWithPeer]. */
+    private fun showIphoneStatusPanel() {
+        connectionJob = iphoneShare.job
+        peerPickerController.suspendPicker()
+        beginCardBoundsTransition(BOUNDS_DURATION_MS)
+        binding.sendPeerList.isVisible = false
+        binding.sendEmptyState.isVisible = false
+        binding.sendNetworkHint.isVisible = false
+        binding.sendPeerScroll.isVisible = false
+        binding.sendShowQrButton.isVisible = false
+        binding.sendHelpLink.isVisible = false
+        binding.sendStatusPanel.isVisible = true
+        binding.sendStatusTarget.text = iphoneTarget()
+        binding.sendStatusPhase.setText(R.string.send_phase_connecting)
+        binding.sendStatusMessage.setText(R.string.iphone_send_connecting_body)
+    }
+
     override fun onPause() {
         super.onPause()
         // Release the NFC controller while we are not the foreground sheet.
-        tapReader?.disable()
+        stopTapReading()
         // Queue the full diagnostics ring for upload now that a tap attempt is over — this
         // captures the case where the reader's onTag never fired (no tap read), which a
         // tap-only upload would miss. The uploader holds it until internet is available.
@@ -475,7 +545,7 @@ public class SendActivity : AppCompatActivity() {
             tapAnim?.onTapCommitted()
             // A tap commits us to a peer; stop reader-mode so a second tag
             // cannot race a connection that is already starting.
-            tapReader?.disable()
+            stopTapReading()
             logOutboundDiagnostic(
                 "nfc tap: peer endpointId=${tapped.endpointId} " +
                     "${tapped.address.hostAddress}:${tapped.port} name=${tapped.endpointInfo.deviceName}",
@@ -596,7 +666,7 @@ public class SendActivity : AppCompatActivity() {
         tapWakeConnectStarted = true
         // A tap commits us to a peer; stop reader-mode so a second tag cannot race the
         // connection that is now starting (mirrors onNfcPeerTapped).
-        tapReader?.disable()
+        stopTapReading()
         val route = if (candidate.lanEndpoint != null) "wifi-lan" else "ble"
         logOutboundDiagnostic("nfc tap-wake: auto-connecting to ${candidate.stableId} route=$route")
         nfcTapToast("NFC tap-wake: connecting to ${candidate.displayName()} over $route")
@@ -2002,7 +2072,7 @@ public class SendActivity : AppCompatActivity() {
         // The QR panel hands the NFC controller to the iPhone-link NDEF
         // HCE (NfcLinkHolder.currentUrl below), so leave reader-mode now —
         // reader-mode and HCE are mutually exclusive on one radio.
-        tapReader?.disable()
+        stopTapReading()
 
         val generated = QrKeyData.generate()
         // Persist the keypair for this QR session: the discovery callback
@@ -2100,7 +2170,7 @@ public class SendActivity : AppCompatActivity() {
         NfcLinkHolder.currentUrl = null
         // The NDEF HCE is no longer needed; resume tap-to-share reader-mode
         // so the picker can be NFC-tapped again.
-        tapReader?.enable()
+        startTapReading()
         val panel = binding.sendQrPanel
         panel
             .animate()

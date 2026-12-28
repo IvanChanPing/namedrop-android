@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon while linked to an iPhone: two phones side by side. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M4,4h6a1,1 0 0 1 1,1v14a1,1 0 0 1 -1,1h-6a1,1 0 0 1 -1,-1v-14a1,1 0 0 1 1,-1zM4.5,6v11h5v-11zM14,4h6a1,1 0 0 1 1,1v14a1,1 0 0 1 -1,1h-6a1,1 0 0 1 -1,-1v-14a1,1 0 0 1 1,-1zM14.5,6v11h5v-11z" />
+</vector>

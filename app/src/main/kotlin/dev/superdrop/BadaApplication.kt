@@ -5,15 +5,17 @@
  */
 package dev.superdrop
 
-import android.app.Application
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.keshav.daptap.DapTapApp
+import com.keshav.daptap.tap.TapEngine
 import dev.superdrop.consent.ConsentDialogActivity
 import dev.superdrop.consent.ConsentTrampolineActivity
 import dev.superdrop.discovery.diagnostics.DiagnosticLog
+import dev.superdrop.iphone.IphoneSwapFeedback
 import dev.superdrop.service.receiver.ReceiverForegroundService
 import dev.superdrop.update.UpdateCheckWorker
 import java.util.concurrent.TimeUnit
@@ -39,9 +41,16 @@ import java.util.concurrent.TimeUnit
  * files dir so BLE/discovery diagnostics persist into the bug report past
  * the 15-minute in-memory ring-buffer window (#201).
  */
-class BadaApplication : Application() {
+class BadaApplication : DapTapApp() {
+    override val homeScreen = MainActivity::class.java
+
+    override fun createFeedback(): TapEngine.Feedback = IphoneSwapFeedback(this)
+
     override fun onCreate() {
         super.onCreate()
+        // Files go out from the send sheet, and swaps have their own screen here. Testing mode adds detail to the log.
+        prefs.updateSettings { it.copy(airDropOnTap = false, overlay = false, testingMode = true) }
+        IphoneTapLog.start(this)
         ReceiverForegroundService.openAppTarget = MainActivity::class.java
         ReceiverForegroundService.consentTrampolineTarget = ConsentTrampolineActivity::class.java
         // In-app (foreground) consent surface = the original centered floating

@@ -10,6 +10,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.ktlint) apply false
     alias(libs.plugins.detekt) apply false
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.1.0" apply false
 }
 
 // Capture version-catalog values once at the root scope so that the

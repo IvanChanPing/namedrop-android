@@ -57,7 +57,12 @@ internal class NameCardTapReader(
 
     /** Reader-mode tag callback (binder thread). Marshalling to UI is the caller's job. */
     private fun onTag(tag: Tag) {
-        val isoDep = IsoDep.get(tag) ?: return
+        read(tag)
+    }
+
+    /** Reads another phone's Name Card. False when [tag] is something else. */
+    fun read(tag: Tag): Boolean {
+        val isoDep = IsoDep.get(tag) ?: return false
         val bootstrap =
             try {
                 isoDep.connect()
@@ -71,11 +76,12 @@ internal class NameCardTapReader(
 
         if (bootstrap == null) {
             onTapDiagnostic("Name Card tap: no Super Drop card (or tag lost)")
-            return
+            return false
         }
         DiagnosticLog.w(TAG, "Name Card tap resolved peer token (${bootstrap.token.size}B)")
         onTapDiagnostic("Name Card tap: peer resolved → connecting over Bluetooth")
         onPeerBootstrap(bootstrap)
+        return true
     }
 
     /** SELECT then EXCHANGE; returns the parsed peer bootstrap, or null on any failure. */

@@ -83,6 +83,7 @@ android {
         versionCode = 2026061401
         versionName = "20260614.01"
 
+        buildConfigField("String", "TAP_LOG_URL", "\"${System.getenv("TAP_LOG_URL").orEmpty()}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -113,7 +114,7 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = ".iphonetest.debug"
             isDebuggable = true
         }
         release {
@@ -139,6 +140,8 @@ android {
         // reads BuildConfig.VERSION_NAME to compare against the latest GitHub release.
         buildConfig = true
     }
+
+    packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 
     testOptions {
         unitTests {
@@ -193,6 +196,8 @@ tasks.matching { it.name == "mergeDebugAssets" }.configureEach {
 
 dependencies {
     implementation(project(":core-protocol"))
+    implementation(project(":daptap"))
+    implementation(project(path = ":airdrop-protocol", configuration = "shadow"))
     implementation(project(":service-android"))
     implementation(project(":discovery-android"))
 

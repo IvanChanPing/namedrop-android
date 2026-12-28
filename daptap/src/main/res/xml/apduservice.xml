@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/hce_description"
+    android:requireDeviceUnlock="true">
+    <!-- The NDEF tag itself is served by the host app (its Name Card and link tag). -->
+    <!-- Apple's NameDrop applet, com.apple.boop (RID A000000858). An iPhone that heard our NameDrop frame
+         selects it to start the handshake. No trailing '*' on the prefix: Android appends its own, and
+         "A000000858**" would be dropped silently. -->
+    <aid-group android:category="other" android:description="@string/hce_aid_boop">
+        <aid-filter android:name="A000000858044F0100" />
+        <aid-prefix-filter android:name="A000000858" />
+    </aid-group>
+    <!-- Android 15+: report Apple enhanced-contactless polling frames (0x6A…) so an iPhone is recognised early. -->
+    <polling-loop-pattern-filter android:name="6A.*" android:autoTransact="false" />
+</host-apdu-service>

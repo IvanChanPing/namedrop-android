@@ -274,6 +274,13 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Bada">
+        <!-- "iPhone tap" in Settings: one-time setup, as a sheet. -->
+        <activity
+            android:name=".iphone.IphoneSetupActivity"
+            android:exported="false"
+            android:label="@string/iphone_tap_label"
+            android:theme="@style/Theme.SuperDrop.SendSheet" />
+
 
         <!--
             Pre-fetch the Google Sans Flex downloadable font during

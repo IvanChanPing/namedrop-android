@@ -36,6 +36,7 @@ import dev.superdrop.diag.DiagnosticUploader
 import dev.superdrop.helper.HelperInstaller
 import dev.superdrop.consent.FullScreenIntentPermission
 import dev.superdrop.consent.FullScreenIntentPreferences
+import dev.superdrop.iphone.IphoneContactTap
 import dev.superdrop.onboarding.PermissionRequirements
 import dev.superdrop.onboarding.PermissionsOnboardingActivity
 import dev.superdrop.service.receiver.ReceiverForegroundService
@@ -44,7 +45,10 @@ import dev.superdrop.ui.ElasticBottomNavigationView
 import dev.superdrop.ui.SendReceiveFragment
 import dev.superdrop.ui.SettingsFragment
 import dev.superdrop.update.CenteredImageSpan
+import dev.superdrop.namecard.AndroidDeviceContactSources
 import dev.superdrop.namecard.NameCardPreferences
+import dev.superdrop.namecard.NameCardProfileStore
+import dev.superdrop.namecard.NameCardResolver
 import dev.superdrop.namecard.NameCardTransferActivity
 import dev.superdrop.nfc.NameCardTapReader
 import dev.superdrop.update.CheckForUpdatesActivity
@@ -81,6 +85,9 @@ import kotlinx.coroutines.launch
  *     user back to the default.
  */
 class MainActivity : AppCompatActivity() {
+    /** Name Card with an iPhone, by touch, while this screen is open. */
+    private lateinit var iphoneTap: IphoneContactTap
+
     /**
      * Latched once we've routed to the onboarding screen for this
      * activity instance, so that pressing back from onboarding does
@@ -156,6 +163,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        iphoneTap =
+            IphoneContactTap(
+                this,
+                ourCard = ::nameCardToShare,
+                otherTag = { tag -> nameCardReader?.read(tag) == true },
+            )
         setContentView(R.layout.activity_main)
 
         // Install the shake-to-report bug-flow support (#166). Has to
@@ -304,6 +317,24 @@ class MainActivity : AppCompatActivity() {
         HelperInstaller.installBundledHelper(this)
     }
 
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        iphoneTap.nudge()
+    }
+
+    /** The card a tap shares, or null when Name Card is off or empty. */
+    private fun nameCardToShare() =
+        if (NameCardPreferences.from(this).isEnabled()) {
+            val store = NameCardProfileStore.from(this)
+            NameCardResolver(
+                storedCard = store::load,
+                deviceSources = AndroidDeviceContactSources(this),
+                shareSelection = store::shareSelection,
+            ).resolve()
+        } else {
+            null
+        }
+
     override fun onResume() {
         super.onResume()
         // Resume a helper install that was waiting on the one-time
@@ -350,6 +381,8 @@ class MainActivity : AppCompatActivity() {
                     }
                 },
             ).also { nameCardReader = it }
+        // The iPhone tap takes reader mode for itself and hands other phones' tags to this reader.
+        if (iphoneTap.isWanted()) return
         reader.enable()
     }
 

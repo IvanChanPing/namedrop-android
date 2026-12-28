@@ -142,4 +142,6 @@
          bullet appended to the "Check for updates" overflow item
          when UpdateRepository surfaces UpdateAvailable. -->
     <color name="update_badge_red">#FFE53935</color>
+    <!-- Behind the "Send to iPhone" card while Quick Share is open. Must stay opaque. -->
+    <color name="iphone_send_backdrop">#FF1B1B1F</color>
 </resources>
