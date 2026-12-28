@@ -10,6 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -23,13 +24,15 @@ import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
 
 /**
- * End-to-end encrypted mailbox on a public ntfy server. Only used by the web-card fallback and the
+ * End-to-end encrypted mailbox on public ntfy servers ([baseUrls], separated by spaces): sent to the first that takes it, read from all. Only used by the web-card fallback and the
  * "share back" hop between DapTap phones; the server only ever sees AES-GCM ciphertext on a random topic.
  */
 class Relay(
-    private val baseUrl: String,
+    baseUrls: String,
     private val client: OkHttpClient = defaultClient,
 ) {
+    private val servers = baseUrls.split(' ').map { it.trimEnd('/') + "/" }
+
     data class Session(val id: String, val key: ByteArray) {
         val topic: String get() = TOPIC_PREFIX + id
         val keyText: String get() = Base64Url.encode(key)
@@ -38,22 +41,25 @@ class Relay(
     suspend fun publish(session: Session, message: RelayMessage): Boolean = withContext(Dispatchers.IO) {
         val body = SecretBox.seal(session.key, message.encode())
         require(body.length <= MAX_BODY) { "relay message too large: ${body.length}" }
-        val request = Request.Builder().url(baseUrl.trimEnd('/') + "/" + session.topic)
-            .post(body.toRequestBody(null)).build()
-        runCatching { client.newCall(request).execute().use { it.isSuccessful } }.getOrDefault(false)
+        servers.any { server ->
+            val request = Request.Builder().url(server + session.topic).post(body.toRequestBody(null)).build()
+            runCatching { client.newCall(request).execute().use { it.isSuccessful } }.getOrDefault(false)
+        }
     }
 
     /**
      * Streams decrypted messages for [session] until the collector is cancelled. Includes messages posted
      * before subscribing (ntfy caches them), reconnects with backoff, and never repeats a message id.
      */
-    fun subscribe(session: Session): Flow<RelayMessage> = flow {
+    fun subscribe(session: Session): Flow<RelayMessage> = servers.map { subscribe(it, session) }.merge()
+
+    private fun subscribe(server: String, session: Session): Flow<RelayMessage> = flow {
         val seen = HashSet<String>()
         var backoff = 1_000L
         while (currentCoroutineContext().isActive) {
             try {
                 val request = Request.Builder()
-                    .url(baseUrl.trimEnd('/') + "/" + session.topic + "/json?since=all")
+                    .url(server + session.topic + "/json?since=all")
                     .build()
                 streamingClient(client).newCall(request).execute().use { response ->
                     if (!response.isSuccessful) throw java.io.IOException("HTTP ${response.code}")
