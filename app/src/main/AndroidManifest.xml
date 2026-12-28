@@ -355,6 +355,13 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
+        <!-- "iPhone tap" in Settings: one-time setup, as a sheet. -->
+        <activity
+            android:name=".iphone.IphoneSetupActivity"
+            android:exported="false"
+            android:label="@string/iphone_tap_label"
+            android:theme="@style/Theme.Bada.SendSheet" />
+
 
         <!--
           In-app sender screen. Launched ONLY from inside the app

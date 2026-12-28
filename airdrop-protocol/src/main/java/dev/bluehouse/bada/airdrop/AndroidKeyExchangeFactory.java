@@ -1,0 +1,96 @@
+/*
+ * Copyright 2026 Bada contributors.
+ * Portions Copyright (c) 2026 namedrop-re contributors (MIT, see airdrop-protocol/LICENSE-namedrop-re-public).
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later AND MIT
+ */
+package dev.bluehouse.bada.airdrop;
+
+import java.security.KeyFactory;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.PrivateKey;
+import java.security.PublicKey;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.Arrays;
+import java.util.List;
+
+import javax.crypto.KeyAgreement;
+
+import tech.kwik.agent15.TlsConstants;
+import tech.kwik.agent15.alert.IllegalParameterAlert;
+import tech.kwik.agent15.engine.KeyExchange;
+import tech.kwik.agent15.engine.KeyExchangeFactory;
+import tech.kwik.agent15.engine.impl.KeyExchangeFactoryImpl;
+
+/**
+ * Agent15's key exchange, with an X25519 that works on Android. Agent15 asks for
+ * NamedParameterSpec("X25519") and casts to XECPublicKey; Conscrypt rejects the former and doesn't
+ * produce the latter. Conscrypt's plain "XDH" defaults to X25519 with X.509-wrapped keys, so we use that.
+ *
+ * Registered by :app's META-INF/services file, which replaces Agent15's own when the APK is packaged.
+ * JVM tests keep Agent15's.
+ * EC groups delegate to Agent15.
+ */
+public final class AndroidKeyExchangeFactory implements KeyExchangeFactory {
+    private final KeyExchangeFactoryImpl agent15 = new KeyExchangeFactoryImpl();
+
+    @Override
+    public KeyExchange forGroup(TlsConstants.NamedGroup group) {
+        if (group == TlsConstants.NamedGroup.x25519) return new X25519();
+        return agent15.forGroup(group);
+    }
+
+    @Override
+    public List<TlsConstants.NamedGroup> getSupportedGroups() {
+        return List.of(TlsConstants.NamedGroup.x25519, TlsConstants.NamedGroup.secp256r1);
+    }
+
+    @Override
+    public void init() {
+        agent15.init();
+    }
+
+    /** RFC 8410 SubjectPublicKeyInfo prefix for an X25519 key: SEQ { SEQ { OID 1.3.101.110 }, BIT STRING }. */
+    static final byte[] SPKI_PREFIX = {0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x6e, 0x03, 0x21, 0x00};
+
+    static final class X25519 implements KeyExchange {
+        private PrivateKey priv;
+        private byte[] pubRaw;
+
+        private void generate() {
+            try {
+                KeyPair kp = KeyPairGenerator.getInstance("XDH").generateKeyPair();  // Conscrypt default = X25519
+                priv = kp.getPrivate();
+                byte[] enc = kp.getPublic().getEncoded();                             // X.509 SPKI, 44 B
+                pubRaw = Arrays.copyOfRange(enc, enc.length - 32, enc.length);
+            } catch (Exception e) {
+                throw new IllegalStateException("X25519 key generation failed", e);
+            }
+        }
+
+        private byte[] agree(byte[] peerRaw) throws IllegalParameterAlert {
+            if (peerRaw.length != 32) throw new IllegalParameterAlert("Invalid x25519 key length: " + peerRaw.length);
+            try {
+                byte[] spki = Arrays.copyOf(SPKI_PREFIX, SPKI_PREFIX.length + 32);
+                System.arraycopy(peerRaw, 0, spki, SPKI_PREFIX.length, 32);
+                PublicKey peer = KeyFactory.getInstance("XDH").generatePublic(new X509EncodedKeySpec(spki));
+                KeyAgreement ka = KeyAgreement.getInstance("XDH");
+                ka.init(priv);
+                ka.doPhase(peer, true);
+                return ka.generateSecret();
+            } catch (Exception e) {
+                throw new IllegalParameterAlert("invalid x25519 public key: " + e);
+            }
+        }
+
+        @Override public void generateClientKeyPair() { generate(); }
+        @Override public byte[] getClientKeyShare() { return pubRaw; }
+        @Override public byte[] clientComputeSharedSecret(byte[] serverShare) throws IllegalParameterAlert { return agree(serverShare); }
+        @Override public byte[] serverProcessClientKeyShare(byte[] clientShare) throws IllegalParameterAlert {
+            if (priv == null) generate();
+            return agree(clientShare);
+        }
+        @Override public byte[] getServerKeyShare() { return pubRaw; }
+    }
+}

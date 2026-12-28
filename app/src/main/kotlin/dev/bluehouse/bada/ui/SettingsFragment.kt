@@ -146,6 +146,10 @@ internal class SettingsFragment : Fragment(R.layout.fragment_settings) {
             startActivity(Intent(requireContext(), NameCardSetupActivity::class.java))
         }
 
+        view.findViewById<View>(R.id.settings_iphone_row).setOnClickListener {
+            startActivity(Intent(requireContext(), dev.bluehouse.bada.iphone.IphoneSetupActivity::class.java))
+        }
+
         view.findViewById<Button>(R.id.main_save_location_pick).setOnClickListener {
             saveLocationLauncher.launch(null)
         }

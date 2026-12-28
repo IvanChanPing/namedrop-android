@@ -9,6 +9,7 @@ import android.app.KeyguardManager
 import android.nfc.cardemulation.HostApduService
 import android.os.Bundle
 import android.util.Log
+import dev.bluehouse.bada.iphone.IphoneTagGate
 import dev.bluehouse.bada.namecard.NameCardExchangeService
 import dev.bluehouse.bada.namecard.NameCardPreferences
 
@@ -87,6 +88,7 @@ public class BadaNdefApduService : HostApduService() {
             // SELECT by name (P1=04): match the NDEF Tag Application AID.
             if (apdu[2] == 0x04.toByte()) {
                 if (NdefTagCodec.apduSelectsAid(apdu, NDEF_TAG_APP_AID)) {
+                    if (IphoneTagGate.turnsAway(this)) return SW_FILE_NOT_FOUND
                     refreshNdefForCurrentLink()
                     selected = Selected.NONE // app selected; no file selected yet
                     return SW_OK
@@ -146,6 +148,7 @@ public class BadaNdefApduService : HostApduService() {
     }
 
     override fun onDeactivated(reason: Int) {
+        IphoneTagGate.readerLeft(this)
         selected = Selected.NONE
         // Name Card v2: end the read session so the next tap mints a fresh token + can restart the server.
         pendingNameCardToken = null

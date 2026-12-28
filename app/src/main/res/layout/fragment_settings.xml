@@ -153,6 +153,37 @@
 
         </LinearLayout>
 
+        <!-- "iPhone tap": opens the one-time setup (IphoneSetupActivity). -->
+        <LinearLayout
+            android:id="@+id/settings_iphone_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="12dp"
+            android:background="?attr/badaCardBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/iphone_tap_label"
+                android:textAppearance="?attr/badaTextSubhead"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/iphone_tap_subtitle"
+                android:textAppearance="?attr/badaTextSmall"
+                android:textColor="?android:attr/textColorSecondary" />
+
+        </LinearLayout>
+
         <!-- ============ Card 1: Save location ============
              marginTop matches every other card's 12dp gap. It was absent
              while this was the FIRST card; the Name Card row (#251) now

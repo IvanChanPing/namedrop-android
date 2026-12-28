@@ -39,6 +39,10 @@ import dev.bluehouse.bada.battery.BatteryOptimizationPreferences
 import dev.bluehouse.bada.bugreport.BugReportFlowSupport
 import dev.bluehouse.bada.consent.FullScreenIntentPermission
 import dev.bluehouse.bada.consent.FullScreenIntentPreferences
+import dev.bluehouse.bada.iphone.IphoneContactTap
+import dev.bluehouse.bada.namecard.NameCardPreferences
+import dev.bluehouse.bada.namecard.NameCardProfileStore
+import dev.bluehouse.bada.namecard.NameCardResolver
 import dev.bluehouse.bada.onboarding.PermissionRequirements
 import dev.bluehouse.bada.onboarding.PermissionsOnboardingActivity
 import dev.bluehouse.bada.service.receiver.ReceiverForegroundService
@@ -85,6 +89,9 @@ import kotlinx.coroutines.launch
  *     user back to the default.
  */
 class MainActivity : AppCompatActivity() {
+    /** Name Card with an iPhone, by touch, while this screen is open. */
+    private lateinit var iphoneTap: IphoneContactTap
+
     /**
      * Latched once we've routed to the onboarding screen for this
      * activity instance, so that pressing back from onboarding does
@@ -160,6 +167,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         AppThemes.applyTo(this) // Settings > Theme; must precede super.onCreate().
         super.onCreate(savedInstanceState)
+        iphoneTap = IphoneContactTap(this, ourCard = ::nameCardToShare)
         // Bada: activity_main. Expressive: activity_main_m3e, which swaps the
         // landscape floating pill for a navigation rail (badaMainLayout).
         setContentView(AppThemes.resourceId(this, R.attr.badaMainLayout))
@@ -532,6 +540,20 @@ class MainActivity : AppCompatActivity() {
         outState.putBoolean(STATE_BATTERY_DIALOG_SHOWN, batteryDialogShownThisSession)
         outState.putBoolean(STATE_FSI_DIALOG_SHOWN, fsiDialogShownThisSession)
     }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        iphoneTap.nudge()
+    }
+
+    /** The card a tap shares, or null when Name Card is off or empty. */
+    private fun nameCardToShare() =
+        if (NameCardPreferences.from(this).isEnabled()) {
+            val store = NameCardProfileStore.from(this)
+            NameCardResolver(storedCard = store::load, shareSelection = store::shareSelection).resolve()
+        } else {
+            null
+        }
 
     override fun onStart() {
         super.onStart()

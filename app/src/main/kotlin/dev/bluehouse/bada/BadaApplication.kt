@@ -5,15 +5,17 @@
  */
 package dev.bluehouse.bada
 
-import android.app.Application
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.keshav.daptap.DapTapApp
+import com.keshav.daptap.tap.TapEngine
 import dev.bluehouse.bada.consent.ConsentTrampolineActivity
 import dev.bluehouse.bada.discovery.diagnostics.DiagnosticLog
+import dev.bluehouse.bada.iphone.IphoneSwapFeedback
 import dev.bluehouse.bada.service.receiver.ReceiverForegroundService
 import dev.bluehouse.bada.update.UpdateCheckWorker
 import dev.bluehouse.bada.update.UpdatePreferences
@@ -40,9 +42,16 @@ import java.util.concurrent.TimeUnit
  * files dir so BLE/discovery diagnostics persist into the bug report past
  * the 15-minute in-memory ring-buffer window (#201).
  */
-class BadaApplication : Application() {
+class BadaApplication : DapTapApp() {
+    override val homeScreen = MainActivity::class.java
+
+    override fun createFeedback(): TapEngine.Feedback = IphoneSwapFeedback(this)
+
     override fun onCreate() {
         super.onCreate()
+        // Files go out from the send sheet, and swaps have their own screen here. Testing mode adds detail to the log.
+        prefs.updateSettings { it.copy(airDropOnTap = false, overlay = false, testingMode = true) }
+        IphoneTapLog.start(this)
         ReceiverForegroundService.openAppTarget = MainActivity::class.java
         ReceiverForegroundService.consentTrampolineTarget = ConsentTrampolineActivity::class.java
         // Must match where BugReportCollector reads the log back from

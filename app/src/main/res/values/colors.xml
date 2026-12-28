@@ -173,4 +173,6 @@
     <!-- Settings master switch ON plate (#239): brand tint strong enough to read as "active". -->
     <color name="master_on_fill">#1A0F62FE</color>
     <color name="master_on_stroke">#330F62FE</color>
+    <!-- Behind the "Send to iPhone" card while Quick Share is open. Must stay opaque. -->
+    <color name="iphone_send_backdrop">#FF1B1B1F</color>
 </resources>

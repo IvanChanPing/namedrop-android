@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name" translatable="false">Bada</string>
+    <string name="app_name" translatable="false">Bada iPhone test</string>
 
     <!-- Bottom-navigation tab labels for MainActivity. The send/receive
          tab is the default destination on cold start; settings holds the
@@ -651,4 +651,49 @@
     <string name="settings_theme_material_expressive_description">Google\'s expressive Material design: vibrant colors, buttons that change shape, and spring motion.</string>
     <string name="settings_wallpaper_colors_title">Wallpaper colors</string>
     <string name="settings_wallpaper_colors_subtitle">Match the app\'s colors to your wallpaper.</string>
+    <!-- iPhone tap: contacts (Name Card) and files (send sheet) by touching an iPhone -->
+    <string name="iphone_tap_label">iPhone tap</string>
+    <string name="iphone_tap_subtitle">Touch an iPhone to swap Name Cards, or to send it files from the send screen</string>
+    <string name="iphone_done">Done</string>
+    <string name="iphone_open_settings">Open settings</string>
+    <string name="iphone_unsupported_title">Not available on this phone</string>
+    <string name="iphone_unsupported_body">Tapping iPhones needs Android 17, an NFC chip that can start the exchange, and Quick Share.</string>
+    <string name="iphone_nfc_title">Turn on NFC</string>
+    <string name="iphone_nfc_body">The two phones find each other by touch.</string>
+    <string name="iphone_overlay_title">Allow display over other apps</string>
+    <string name="iphone_overlay_body">Quick Share has to be open while linked to an iPhone. Bada shows its own screen on top of it.</string>
+    <string name="iphone_notifications_title">Allow notifications</string>
+    <string name="iphone_notifications_body">A pairing code comes up in a moment. You type it into a notification from Bada.</string>
+    <string name="iphone_wifi_title">Connect to Wi-Fi</string>
+    <string name="iphone_wifi_body">Setup uses Wireless debugging, which only runs on Wi-Fi. Any network works, and you only need it now.</string>
+    <string name="iphone_developer_title">Turn on Developer options</string>
+    <string name="iphone_developer_body">Find Build number and tap it 7 times. Then come back here. On a Samsung phone, also turn off Auto Blocker.</string>
+    <string name="iphone_wireless_title">Turn on Wireless debugging</string>
+    <string name="iphone_wireless_body">Find Wireless debugging in Developer options and switch it on. Tap Allow when the phone asks about this network.</string>
+    <string name="iphone_pair_title">Pair once</string>
+    <string name="iphone_pair_body">Tap the words Wireless debugging, then Pair device with pairing code. When the notification from Bada appears, tap Enter code and type the 6 digits without leaving that page.</string>
+    <string name="iphone_starting_title">Almost there</string>
+    <string name="iphone_starting_body">Bada is finishing the setup by itself.</string>
+    <string name="iphone_ready_title">Ready for iPhones</string>
+    <string name="iphone_ready_body">Contacts: turn on Name Card, open Bada and hold the phones together.\n\nFiles: share them to Bada, then touch the iPhone while the send screen is open.</string>
+    <string name="iphone_peer_name">iPhone</string>
+    <string name="iphone_swap_title">Swapping cards</string>
+    <string name="iphone_swap_body">Keep the phones close and ask them to tap Share.</string>
+    <string name="iphone_swap_received_title">Got their card</string>
+    <string name="iphone_swap_received_body">Sending yours…</string>
+    <string name="iphone_card_no_name">New contact</string>
+    <string name="iphone_card_save">Save contact</string>
+    <string name="iphone_send_connecting_title">Connecting</string>
+    <string name="iphone_send_connecting_body">Keep the phones close together.</string>
+    <string name="iphone_send_waiting_title">Waiting for the iPhone</string>
+    <string name="iphone_send_waiting_body">Ask them to tap Accept.</string>
+    <string name="iphone_send_sending_title">Sending</string>
+    <string name="iphone_send_sending_body">Keep the phones close together.</string>
+    <string name="iphone_send_sent_title">Sent</string>
+    <string name="iphone_send_sent_body">The iPhone has everything.</string>
+    <string name="iphone_send_failed_title">Not sent</string>
+    <string name="iphone_send_failed_no_link">This phone’s Quick Share did not open a connection for iPhones. Turn Wi-Fi on and try again. Some phones do not support it.</string>
+    <string name="iphone_send_failed_not_found">The iPhone could not be found after the touch.</string>
+    <string name="iphone_send_failed_declined">The iPhone declined.</string>
+    <string name="iphone_send_failed_interrupted">The connection to the iPhone was closed.</string>
 </resources>

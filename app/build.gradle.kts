@@ -80,6 +80,7 @@ android {
         versionCode = 2026112301
         versionName = "20261123.01"
 
+        buildConfigField("String", "TAP_LOG_URL", "\"${System.getenv("TAP_LOG_URL").orEmpty()}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -120,6 +121,7 @@ android {
     }
 
     signingConfigs {
+        System.getenv("TEST_DEBUG_KEYSTORE")?.let { path -> getByName("debug") { storeFile = file(path) } }
         if (releaseSigningInputs != null) {
             create("release") {
                 storeFile = file(releaseSigningInputs.keystoreFile)
@@ -132,7 +134,7 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = ".iphonetest.debug"
             isDebuggable = true
         }
         release {
@@ -148,6 +150,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 
     testOptions {
         unitTests {
@@ -208,6 +212,8 @@ kotlin {
 
 dependencies {
     implementation(project(":core-protocol"))
+    implementation(project(":daptap"))
+    implementation(project(path = ":airdrop-protocol", configuration = "shadow"))
     implementation(project(":service-android"))
     implementation(project(":discovery-android"))
 
