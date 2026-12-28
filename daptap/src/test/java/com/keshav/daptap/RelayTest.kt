@@ -74,6 +74,21 @@ class RelayTest {
         }
     }
 
+    @Test fun `a card sent through two servers arrives once`() = runBlocking {
+        val s = Relay.newSession()
+        fun line(m: RelayMessage) = """{"id":"${m.type}","event":"message","message":"${SecretBox.seal(s.key, m.encode())}"}""" + "\n"
+        val reply = RelayMessage("card", WirePayload.of(card))
+        MockWebServer().use { one ->
+            MockWebServer().use { two ->
+                one.enqueue(MockResponse().setBody(line(reply)))
+                two.enqueue(MockResponse().setBody(line(reply) + line(RelayMessage("photo", photo = "AA"))))
+                val relay = Relay(one.url("/").toString() + " " + two.url("/"))
+                val got = withTimeout(5_000) { relay.subscribe(s).take(2).toList() }
+                assertEquals(setOf("card", "photo"), got.map { it.type }.toSet())
+            }
+        }
+    }
+
     @Test fun `subscribe reconnects after a dropped connection`() = runBlocking {
         MockWebServer().use { server ->
             val s = Relay.newSession()
