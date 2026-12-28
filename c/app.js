@@ -15,6 +15,8 @@ export const TOPIC_PREFIX = 'daptap-';
 const APPS = { bada: 'Bada', superdrop: 'Super Drop' };
 const AAD = new TextEncoder().encode('daptap1');
 const RELAY_MAX = 4000;
+/** Off: since 2026-12-16 ntfy.sh refuses messages sent from web pages, so "Send mine back" needs a relay of our own. */
+const REPLIES = false;
 
 // ------------------------------------------------------------------ encoding
 
@@ -271,7 +273,7 @@ function main() {
 
   let photo = null;
   let cryptoKey = null;
-  const canReply = !!(session && key && window.crypto?.subtle);
+  const canReply = REPLIES && !!(session && key && window.crypto?.subtle);
   if (canReply) {
     importKey(key).then(async (k) => {
       cryptoKey = k;
