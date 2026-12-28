@@ -197,6 +197,7 @@ tasks.matching { it.name == "mergeDebugAssets" }.configureEach {
 dependencies {
     implementation(project(":core-protocol"))
     implementation(project(":daptap"))
+    implementation(project(":namedrop-ui"))
     implementation(project(path = ":airdrop-protocol", configuration = "shadow"))
     implementation(project(":service-android"))
     implementation(project(":discovery-android"))

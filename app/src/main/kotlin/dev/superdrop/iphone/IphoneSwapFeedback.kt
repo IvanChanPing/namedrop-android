@@ -7,6 +7,9 @@ package dev.superdrop.iphone
 
 import android.app.ActivityOptions
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import androidx.appcompat.app.AppCompatActivity
@@ -23,6 +26,7 @@ internal class IphoneSwapFeedback(
     private val app: DapTapApp,
 ) : TapEngine.Feedback {
     private var cover: QuickShareCover? = null
+    private val iosSwap = IosSwapScreen(app).also { iosScreen = it }
 
     override fun touch() {
         screen.get()?.window?.decorView?.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
@@ -37,7 +41,15 @@ internal class IphoneSwapFeedback(
     override fun prepareQuickShare(
         card: ContactCard,
         photo: ByteArray?,
-    ) = QuickShare.prepare(app, card, photo)
+    ) {
+        // The engine calls this once per iPhone touch, on a background thread.
+        val touchedAt = SystemClock.uptimeMillis()
+        Handler(Looper.getMainLooper()).post {
+            val activity = screen.get()
+            if (activity != null && appInForeground() && iosAnimationWanted()) iosSwap.begin(activity, card, touchedAt)
+        }
+        QuickShare.prepare(app, card, photo)
+    }
 
     override fun launchQuickShare(
         card: ContactCard,
@@ -47,8 +59,10 @@ internal class IphoneSwapFeedback(
     override fun coverAppleLink(on: Boolean): Boolean {
         cover?.hide()
         cover = null
+        if (!on) iosSwap.uncover()
         val activity = screen.get()
         if (!on || activity == null || !Settings.canDrawOverlays(app)) return false
+        if (iosAnimationWanted() && iosSwap.cover(activity, app.prefs.card.value, SystemClock.uptimeMillis())) return true
         val over = QuickShareCover(activity) { app.engine.cancelAppleLink() }
         if (!over.show(IphoneSendState.Swapping)) return false
         cover = over
@@ -59,6 +73,10 @@ internal class IphoneSwapFeedback(
         person: Person,
         photo: ByteArray?,
     ): Boolean {
+        if (iosSwap.covering) {
+            iosSwap.received(person.card, photo)
+            return true
+        }
         val over = cover ?: return false
         over.update(IphoneSendState.CardReceived)
         return true
@@ -79,12 +97,27 @@ internal class IphoneSwapFeedback(
 
     override fun notifyIncoming(person: Person) = Notifications.incoming(app, person)
 
+    private fun iosAnimationWanted() = IosAnimationPreference.isOn(app) && Settings.canDrawOverlays(app)
+
     companion object {
         /** The screen a swap starts from; it lends the cover its theme. */
         private var screen = WeakReference<AppCompatActivity>(null)
 
         fun startFrom(activity: AppCompatActivity) {
             screen = WeakReference(activity)
+        }
+
+        private var iosScreen: IosSwapScreen? = null
+
+        fun onScreenLeft() {
+            iosScreen?.leave()
+        }
+
+        /** With the iOS animation: whether the user tapped Save on the poster. Null when no poster showed the card. */
+        suspend fun posterChoice(): Boolean? {
+            val save = iosScreen?.choice?.await()
+            iosScreen?.clearChoice()
+            return save
         }
     }
 }

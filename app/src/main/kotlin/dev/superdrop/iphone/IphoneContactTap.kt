@@ -62,7 +62,7 @@ internal class IphoneContactTap(
         activity.lifecycleScope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 launch { app.engine.events.collect { Toast.makeText(activity, it, Toast.LENGTH_LONG).show() } }
-                app.engine.incoming.collect { incoming -> incoming?.let { offer(it.person.card) } }
+                app.engine.incoming.collect { incoming -> incoming?.let { present(it.person.card) } }
             }
         }
     }
@@ -97,6 +97,8 @@ internal class IphoneContactTap(
         preferTapService(false)
     }
 
+    override fun onStop(owner: LifecycleOwner) = IphoneSwapFeedback.onScreenLeft()
+
     private fun preferTapService(on: Boolean) {
         runCatching {
             val cards = CardEmulation.getInstance(NfcAdapter.getDefaultAdapter(activity))
@@ -108,8 +110,18 @@ internal class IphoneContactTap(
         }
     }
 
-    private fun offer(received: ContactCard) {
+    /** The iOS poster, when it is on, already showed the card and asked; otherwise ask with a dialog. */
+    private suspend fun present(received: ContactCard) {
+        val save = IphoneSwapFeedback.posterChoice()
         app.engine.dismissIncoming()
+        when (save) {
+            null -> offer(received)
+            true -> requestSave(received.toNameCard())
+            false -> Unit
+        }
+    }
+
+    private fun offer(received: ContactCard) {
         val card = received.toNameCard()
         AlertDialog
             .Builder(activity)

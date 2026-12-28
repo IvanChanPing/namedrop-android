@@ -26,6 +26,7 @@ import dev.superdrop.bugreport.BugReportPreferences
 import dev.superdrop.nfc.NfcTapDiagnosticsPreferences
 import dev.superdrop.nfc.NfcTapSharePreferences
 import dev.superdrop.consent.FullScreenIntentPermission
+import dev.superdrop.iphone.IosAnimationPreference
 import dev.superdrop.namecard.NameCardProfileStore
 import dev.superdrop.namecard.NameCardSetupActivity
 import dev.superdrop.service.downloads.SaveLocationDisplayName
@@ -109,6 +110,10 @@ internal class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
         view.findViewById<View>(R.id.settings_iphone_row).setOnClickListener {
             startActivity(Intent(requireContext(), dev.superdrop.iphone.IphoneSetupActivity::class.java))
+        }
+        view.findViewById<SwitchCompat>(R.id.settings_iphone_ios_animation_switch).apply {
+            isChecked = IosAnimationPreference.isOn(requireContext())
+            setOnCheckedChangeListener { _, on -> IosAnimationPreference.set(requireContext(), on) }
         }
 
         view.findViewById<Button>(R.id.main_save_location_pick).setOnClickListener {
