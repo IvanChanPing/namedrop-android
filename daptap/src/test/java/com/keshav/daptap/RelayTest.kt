@@ -59,6 +59,21 @@ class RelayTest {
         }
     }
 
+    @Test fun `a dead server is skipped when sending and does not hold up reading`() = runBlocking {
+        val dead = MockWebServer().apply { start() }
+        val deadUrl = dead.url("/").toString()
+        dead.shutdown()
+        MockWebServer().use { server ->
+            val s = Relay.newSession()
+            val m = SecretBox.seal(s.key, RelayMessage("card", WirePayload.of(card)).encode())
+            server.enqueue(MockResponse().setBody("{}"))
+            server.enqueue(MockResponse().setBody("""{"id":"1","event":"message","message":"$m"}""" + "\n"))
+            val relay = Relay(deadUrl + " " + server.url("/"))
+            assertTrue(relay.publish(s, RelayMessage("card", WirePayload.of(card))))
+            assertEquals("Taylor Swift", withTimeout(5_000) { relay.subscribe(s).first() }.card!!.name)
+        }
+    }
+
     @Test fun `subscribe reconnects after a dropped connection`() = runBlocking {
         MockWebServer().use { server ->
             val s = Relay.newSession()

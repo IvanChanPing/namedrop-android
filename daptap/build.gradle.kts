@@ -13,7 +13,8 @@ android {
     defaultConfig {
         minSdk = 26
         buildConfigField("String", "WEB_BASE", "\"https://ivanchanping.github.io/namedrop-android/\"")
-        buildConfigField("String", "RELAY_BASE", "\"https://ntfy.sh/\"")
+        // Public ntfy servers run by volunteers: ntfy.sh itself refuses messages from web pages. Same list as in the web card page.
+        buildConfigField("String", "RELAY_BASE", "\"https://ntfy.adminforge.de/ https://ntfy.envs.net/ https://ntfy.tedomum.fr/\"")
         buildConfigField("String", "VERSION_NAME", "\"1.0.47-bada\"")
         // Higher than any DapTap release, so its updater never offers to install the separate app.
         buildConfigField("int", "VERSION_CODE", "1000000")
