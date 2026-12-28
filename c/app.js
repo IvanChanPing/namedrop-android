@@ -9,14 +9,13 @@ export const GROUNDS = [
   ['#B0460F', '#FFD23F'],
   ['#00707F', '#FFD23F'],
 ];
-export const RELAY = 'https://ntfy.sh/';
+/** Public ntfy servers run by volunteers; ntfy.sh itself refuses messages from web pages. The app reads all of these. */
+export const RELAYS = ["https://ntfy.adminforge.de/", "https://ntfy.envs.net/", "https://ntfy.tedomum.fr/"];
 export const TOPIC_PREFIX = 'daptap-';
 /** The app that made the link says so in the query: ?bada or ?superdrop. */
 const APPS = { bada: 'Bada', superdrop: 'Super Drop' };
 const AAD = new TextEncoder().encode('daptap1');
 const RELAY_MAX = 4000;
-/** Off: since 2026-12-16 ntfy.sh refuses messages sent from web pages, so "Send mine back" needs a relay of our own. */
-const REPLIES = false;
 
 // ------------------------------------------------------------------ encoding
 
@@ -120,7 +119,7 @@ export function vcard(card, photo) {
 // ------------------------------------------------------------------ relay
 
 export async function fetchPhoto(session, key, fetchImpl = fetch) {
-  const res = await fetchImpl(`${RELAY}${TOPIC_PREFIX}${session}/json?poll=1&since=all`, { cache: 'no-store' });
+  const res = await fetchImpl(`${RELAYS[0]}${TOPIC_PREFIX}${session}/json?poll=1&since=all`, { cache: 'no-store' });
   if (!res.ok) return null;
   const text = await res.text();
   for (const line of text.split('\n')) {
@@ -151,8 +150,11 @@ export function replyMessage(form) {
 export async function sendBack(session, key, form, fetchImpl = fetch) {
   const body = await seal(key, new TextEncoder().encode(JSON.stringify(replyMessage(form))));
   if (body.length > RELAY_MAX) throw new Error('too large');
-  const res = await fetchImpl(`${RELAY}${TOPIC_PREFIX}${session}`, { method: 'POST', body });
-  if (!res.ok) throw new Error('relay ' + res.status);
+  for (const relay of RELAYS) {
+    const res = await fetchImpl(relay + TOPIC_PREFIX + session, { method: "POST", body, signal: AbortSignal.timeout(8000) }).catch(() => null);
+    if (res?.ok) return;
+  }
+  throw new Error("no relay took the card");
 }
 
 // ------------------------------------------------------------------ rendering
@@ -273,7 +275,7 @@ function main() {
 
   let photo = null;
   let cryptoKey = null;
-  const canReply = REPLIES && !!(session && key && window.crypto?.subtle);
+  const canReply = !!(session && key && window.crypto?.subtle);
   if (canReply) {
     importKey(key).then(async (k) => {
       cryptoKey = k;
