@@ -654,6 +654,8 @@
     <!-- iPhone tap: contacts (Name Card) and files (send sheet) by touching an iPhone -->
     <string name="iphone_tap_label">iPhone tap</string>
     <string name="iphone_tap_subtitle">Touch an iPhone to swap Name Cards, or to send it files from the send screen</string>
+    <string name="iphone_ios_animation_label">iOS animation</string>
+    <string name="iphone_ios_animation_subtitle">When swapping contacts, show the glow and contact poster iPhones show</string>
     <string name="iphone_done">Done</string>
     <string name="iphone_open_settings">Open settings</string>
     <string name="iphone_unsupported_title">Not available on this phone</string>

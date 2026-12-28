@@ -39,6 +39,7 @@ import dev.bluehouse.bada.UserFacingFeatures
 import dev.bluehouse.bada.battery.BatteryOptimizationOemHelper
 import dev.bluehouse.bada.bugreport.BugReportPreferences
 import dev.bluehouse.bada.consent.FullScreenIntentPermission
+import dev.bluehouse.bada.iphone.IosAnimationPreference
 import dev.bluehouse.bada.namecard.NameCardProfileStore
 import dev.bluehouse.bada.namecard.NameCardSetupActivity
 import dev.bluehouse.bada.service.downloads.SaveLocationDisplayName
@@ -148,6 +149,10 @@ internal class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
         view.findViewById<View>(R.id.settings_iphone_row).setOnClickListener {
             startActivity(Intent(requireContext(), dev.bluehouse.bada.iphone.IphoneSetupActivity::class.java))
+        }
+        view.findViewById<SwitchCompat>(R.id.settings_iphone_ios_animation_switch).apply {
+            isChecked = IosAnimationPreference.isOn(requireContext())
+            setOnCheckedChangeListener { _, on -> IosAnimationPreference.set(requireContext(), on) }
         }
 
         view.findViewById<Button>(R.id.main_save_location_pick).setOnClickListener {

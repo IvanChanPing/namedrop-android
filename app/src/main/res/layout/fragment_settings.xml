@@ -182,6 +182,23 @@
                 android:textAppearance="?attr/badaTextSmall"
                 android:textColor="?android:attr/textColorSecondary" />
 
+            <!-- "iOS animation": switch at the bottom of the iPhone tap card; read by IphoneSwapFeedback. -->
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/settings_iphone_ios_animation_switch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minHeight="48dp"
+                android:text="@string/iphone_ios_animation_label"
+                android:textColor="?android:attr/textColorPrimary" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/iphone_ios_animation_subtitle"
+                android:textAppearance="?attr/badaTextSmall"
+                android:textColor="?android:attr/textColorSecondary" />
+
         </LinearLayout>
 
         <!-- ============ Card 1: Save location ============
