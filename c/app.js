@@ -150,11 +150,11 @@ export function replyMessage(form) {
 export async function sendBack(session, key, form, fetchImpl = fetch) {
   const body = await seal(key, new TextEncoder().encode(JSON.stringify(replyMessage(form))));
   if (body.length > RELAY_MAX) throw new Error('too large');
-  for (const relay of RELAYS) {
-    const res = await fetchImpl(relay + TOPIC_PREFIX + session, { method: "POST", body, signal: AbortSignal.timeout(8000) }).catch(() => null);
-    if (res?.ok) return;
-  }
-  throw new Error("no relay took the card");
+  // To all of them, in case one loses it; the app shows it once. Done as soon as one has taken it, the rest go on.
+  await Promise.any(RELAYS.map(async (relay) => {
+    const res = await fetchImpl(relay + TOPIC_PREFIX + session, { method: "POST", body, keepalive: true, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error("relay " + res.status);
+  }));
 }
 
 // ------------------------------------------------------------------ rendering
