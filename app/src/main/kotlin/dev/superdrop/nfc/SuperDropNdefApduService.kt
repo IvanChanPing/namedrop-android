@@ -12,6 +12,7 @@ import android.util.Log
 import dev.superdrop.iphone.IphoneTagGate
 import dev.superdrop.namecard.NameCardExchangeService
 import dev.superdrop.namecard.NameCardPreferences
+import dev.superdrop.namecard.WebCard
 import java.nio.charset.StandardCharsets
 
 /**
@@ -82,6 +83,9 @@ public class SuperDropNdefApduService : HostApduService() {
     /** Name Card v2: guards the one-shot BLE-server start so it fires on the first NDEF read only. */
     private var nameCardServerStarted = false
 
+    /** The web card in the tag of this read session, until it has been read. */
+    private var webCard: WebCard.Offer? = null
+
     override fun processCommandApdu(
         apdu: ByteArray?,
         extras: Bundle?,
@@ -138,6 +142,8 @@ public class SuperDropNdefApduService : HostApduService() {
             // side-effect. No-op unless this session minted a Name Card token (pendingNameCardToken).
             if (selected == Selected.NDEF) {
                 maybeStartNameCardServer()
+                webCard?.let { WebCard.wasRead(this, it) }
+                webCard = null
             }
 
             if (offset > file.size) {
@@ -160,6 +166,7 @@ public class SuperDropNdefApduService : HostApduService() {
         // Name Card v2: end the read session so the next tap mints a fresh token + can restart the server.
         pendingNameCardToken = null
         nameCardServerStarted = false
+        webCard = null
     }
 
     /**
@@ -198,8 +205,10 @@ public class SuperDropNdefApduService : HostApduService() {
         // Reset the per-session Name Card state; only the Name Card branch below re-arms it.
         pendingNameCardToken = null
         nameCardServerStarted = false
+        webCard = null
 
         val url = NfcLinkHolder.currentUrl
+        if (url.isNullOrBlank()) webCard = WebCard.offer(this)
         val message =
             when {
                 // Feature 1 (iPhone/QR-link tap): a pairing link is armed (QR panel open) → serve it.
@@ -211,11 +220,12 @@ public class SuperDropNdefApduService : HostApduService() {
                 // Feature 3 (Name Card v2): at rest + enabled + unlocked → serve the Name Card NDEF
                 // (external record with a fresh rendezvous token + our AAR so the reading phone launches
                 // us from closed). This is the always-on default whenever features 1/2 aren't active.
-                nameCardActive() -> {
+                // A web card brings the swap along, also without the beta switch: the other phone may have this app.
+                nameCardActive() || webCard != null -> {
                     val bootstrap = NameCardBootstrapHolder.newSession()
                     pendingNameCardToken = bootstrap.token
                     Log.d(TAG, "SELECT NDEF app AID -> OK; serving Name Card NDEF (v2 tap)")
-                    NameCardNdef.build(bootstrap.token, packageName).toByteArray()
+                    NameCardNdef.build(bootstrap.token, packageName, webCard?.link).toByteArray()
                 }
                 // Otherwise (feature off / locked / no link): empty NDEF = a deliberate dead tap.
                 else -> {

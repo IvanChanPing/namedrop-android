@@ -89,6 +89,11 @@ internal class NameCardSetupActivity : AppCompatActivity() {
             }
         }
 
+        findViewById<SwitchCompat>(R.id.nameCardWebSwitch).apply {
+            isChecked = WebCard.isOn(context)
+            setOnCheckedChangeListener { _, checked -> WebCard.setOn(context, checked) }
+        }
+
         findViewById<Button>(R.id.nameCardSaveButton).setOnClickListener { save() }
         findViewById<Button>(R.id.nameCardClearButton).setOnClickListener { clear() }
         findViewById<Button>(R.id.nameCardUsePhoneInfoButton).setOnClickListener {

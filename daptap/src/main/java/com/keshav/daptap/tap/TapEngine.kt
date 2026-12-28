@@ -870,8 +870,11 @@ class TapEngine(
 
     private fun fitsRelay(m: RelayMessage) = (m.encode().size + 28) * 4 / 3 + 4 <= Relay.MAX_BODY
 
+    /** The host app gave [s] to someone in its own web card: call [onReply] and show the card they send back. */
+    fun listenForReply(s: Relay.Session, forMs: Long, onReply: () -> Unit) = listen(s, forMs, onReply)
+
     /** Listens for replies on a session we handed out, for [forMs]; the connection closes after that. */
-    private fun listen(s: Relay.Session, forMs: Long) {
+    private fun listen(s: Relay.Session, forMs: Long, onReply: () -> Unit = {}) {
         val until = SystemClock.elapsedRealtime() + forMs
         synchronized(listeners) {
             if (listeners[s.id]?.isActive == true) {
@@ -892,6 +895,7 @@ class TapEngine(
                         val card = payload.card()
                         if (card.isEmpty) return@collect
                         log("reply from ${card.name} via relay")
+                        onReply()
                         present(card, payload.photoBytes()?.takeIf { Photos.decodeBytes(it) != null }, null, "web")
                     }
                 }

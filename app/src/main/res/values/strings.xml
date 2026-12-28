@@ -603,6 +603,8 @@
     <string name="name_card_setup_title">My Name Card</string>
     <string name="name_card_setup_subtitle">Shared with another Super Drop phone when you tap them together. Leave blank to fall back to your phone’s own name and number.</string>
     <string name="name_card_enable_title">Share my card when phones tap</string>
+    <string name="name_card_web_title">Web card</string>
+    <string name="name_card_web_subtitle">Phones without Super Drop open your card as a web page, where people can save it and send theirs back. Your saved details are inside the link, so whoever taps your phone gets them right away.</string>
     <string name="name_card_field_name">Name</string>
     <string name="name_card_field_phone">Phone</string>
     <string name="name_card_field_email">Email</string>

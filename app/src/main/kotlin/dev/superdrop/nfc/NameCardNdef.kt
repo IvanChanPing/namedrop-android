@@ -45,6 +45,9 @@ internal object NameCardNdef {
 
     private const val TOKEN_LEN = 16
 
+    /** Opens the web card on Android phones without this app; without it Android would ask which app to use. */
+    private const val BROWSER = "com.android.chrome"
+
     /** Exact type bytes (`superdrop.dev:namecard`) an incoming record must carry — see [parseToken]. */
     private val EXT_TYPE_BYTES = "$EXT_DOMAIN:$EXT_TYPE".toByteArray(Charsets.US_ASCII)
 
@@ -52,10 +55,14 @@ internal object NameCardNdef {
      * Build the NDEF message: external record `[version][16B token]` + AAR for [packageName]
      * (pass `context.packageName` / `BuildConfig.APPLICATION_ID`, never a literal — debug/release differ).
      * The card side calls `.toByteArray()` on the result.
+     *
+     * [webCard] ([dev.bluehouse.bada.namecard.WebCard]) goes first, because an iPhone only looks at the first record.
+     * An Android phone tries the application records in order: this app if it is installed, else the browser.
      */
     fun build(
         token: ByteArray,
         packageName: String,
+        webCard: String? = null,
     ): NdefMessage {
         require(token.size == TOKEN_LEN) { "token must be $TOKEN_LEN bytes, got ${token.size}" }
         val payload = ByteArray(1 + TOKEN_LEN)
@@ -63,7 +70,8 @@ internal object NameCardNdef {
         System.arraycopy(token, 0, payload, 1, TOKEN_LEN)
         val ext = NdefRecord.createExternal(EXT_DOMAIN, EXT_TYPE, payload)
         val aar = NdefRecord.createApplicationRecord(packageName)
-        return NdefMessage(arrayOf(ext, aar))
+        if (webCard == null) return NdefMessage(arrayOf(ext, aar))
+        return NdefMessage(arrayOf(NdefRecord.createUri(webCard), ext, aar, NdefRecord.createApplicationRecord(BROWSER)))
     }
 
     /**

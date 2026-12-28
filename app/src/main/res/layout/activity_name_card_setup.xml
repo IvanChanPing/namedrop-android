@@ -73,6 +73,23 @@
 
             </LinearLayout>
 
+            <!-- nameCardWebSwitch — "Web card" on/off switch with a small explanation below it -->
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/nameCardWebSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="48dp"
+                android:text="@string/name_card_web_title"
+                android:textColor="?android:attr/textColorPrimary" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/name_card_web_subtitle"
+                android:textAppearance="@style/TextAppearance.AppCompat.Small"
+                android:textColor="?android:attr/textColorSecondary" />
+
             <!-- nameCardV2Row — "Symmetric consent (beta)" toggle: both phones show the card at tap
                  and each independently picks Share / Receive Only. Off = the shipped one-sided flow. -->
             <LinearLayout

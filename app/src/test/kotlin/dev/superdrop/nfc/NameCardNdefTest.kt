@@ -53,6 +53,15 @@ class NameCardNdefTest {
     }
 
     @Test
+    fun `web card link comes first, then our token, our app and the browser`() {
+        val link = "https://ivanchanping.github.io/namedrop-android/c/?superdrop#" + "A".repeat(400)
+        val msg = NdefMessage(NameCardNdef.build(token, pkg, link).toByteArray())
+        assertEquals(link, msg.records[0].toUri().toString())
+        assertArrayEquals(token, NameCardNdef.parseToken(msg))
+        assertEquals(listOf(pkg, "com.android.chrome"), msg.records.drop(2).map { String(it.payload) })
+    }
+
+    @Test
     fun `parseToken ignores the AAR record even though it is external-type`() {
         val onlyAar = NdefMessage(arrayOf(NdefRecord.createApplicationRecord(pkg)))
         assertNull(NameCardNdef.parseToken(onlyAar))

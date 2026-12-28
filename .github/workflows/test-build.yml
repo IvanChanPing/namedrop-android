@@ -48,3 +48,6 @@ jobs:
           name: app
           path: app.apk.enc
           retention-days: 3
+      - name: Tag content test
+        if: success() || failure()
+        run: ./gradlew :app:robolectricDebugUnitTest

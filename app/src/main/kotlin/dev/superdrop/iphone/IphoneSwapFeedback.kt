@@ -13,6 +13,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import com.keshav.daptap.DapTapApp
 import com.keshav.daptap.Notifications
 import com.keshav.daptap.core.ContactCard
@@ -36,7 +37,8 @@ internal class IphoneSwapFeedback(
         screen.get()?.window?.decorView?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
     }
 
-    override fun appInForeground(): Boolean = app.startedActivities > 0
+    /** Only the screen that offers received cards counts; with anything else in front, a card needs a notification. */
+    override fun appInForeground(): Boolean = screen.get()?.lifecycle?.currentState == Lifecycle.State.RESUMED
 
     override fun prepareQuickShare(
         card: ContactCard,
