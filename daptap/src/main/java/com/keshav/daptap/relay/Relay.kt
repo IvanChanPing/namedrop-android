@@ -24,7 +24,8 @@ import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
 
 /**
- * End-to-end encrypted mailbox on public ntfy servers ([baseUrls], separated by spaces): sent to the first that takes it, read from all. Only used by the web-card fallback and the
+ * End-to-end encrypted mailbox on public ntfy servers ([baseUrls], separated by spaces). Senders may use several of
+ * them for one message; it is read from all and delivered once. Only used by the web-card fallback and the
  * "share back" hop between DapTap phones; the server only ever sees AES-GCM ciphertext on a random topic.
  */
 class Relay(
@@ -51,7 +52,10 @@ class Relay(
      * Streams decrypted messages for [session] until the collector is cancelled. Includes messages posted
      * before subscribing (ntfy caches them), reconnects with backoff, and never repeats a message id.
      */
-    fun subscribe(session: Session): Flow<RelayMessage> = servers.map { subscribe(it, session) }.merge()
+    fun subscribe(session: Session): Flow<RelayMessage> = flow {
+        val delivered = HashSet<RelayMessage>()
+        servers.map { subscribe(it, session) }.merge().collect { if (delivered.add(it)) emit(it) }
+    }
 
     private fun subscribe(server: String, session: Session): Flow<RelayMessage> = flow {
         val seen = HashSet<String>()
